@@ -1,74 +1,177 @@
-## Pre-commit — install & usage
+# Leaffliction
 
-1. Add a `.pre-commit-config.yaml` to the repo root. Example (adjust hooks to your stack):
-```yaml
-repos:
-    - repo: https://github.com/pre-commit/pre-commit-hooks
-        rev: v4.4.0
-        hooks:
-            - id: trailing-whitespace
-            - id: end-of-file-fixer
-            - id: check-yaml
-            - id: check-added-large-files
+A complete pipeline for leaf disease classification using deep learning. This project augments, transforms, trains, and predicts plant diseases from leaf images.
 
-    # Python examples
-    - repo: https://github.com/psf/black
-        rev: 24.1.0
-        hooks:
-            - id: black
-    - repo: https://github.com/PyCQA/isort
-        rev: 5.12.0
-        hooks:
-            - id: isort
+## Project Structure
+
+```
+Leaffliction/
+├── Augmentation.py          # Image augmentation (rotation, blur, contrast, etc.)
+├── Transformation.py        # PlantCV-based image processing
+├── train.py                # Training pipeline (augment → transform → train)
+├── predict.py              # Inference and visualization
+├── Distribution.py         # Dataset distribution analysis
+├── config.yaml            # Shared configuration (image size, paths, normalization)
+├── requirements.txt       # Python dependencies
+├── Apple/                 # Original dataset (class subfolders)
+├── Grape/                 # Original dataset (class subfolders)
+└── augmented_directory/   # Generated augmented and transformed data
 ```
 
-2. Install pre-commit (pick one):
-- pip: `pip install pre-commit`
+## Features
 
+- **Data Augmentation**: 6 augmentation types (rotation, blur, contrast, scaling, illumination, projective)
+- **Image Transformation**: PlantCV-based leaf segmentation and analysis
+- **Training Pipeline**: End-to-end from raw images to trained ResNet18 model
+- **Inference**: Load trained model, predict disease, and visualize results
+- **Config-Driven**: Centralized YAML config for reproducibility
 
-3. Enable the git hook in this repo:
-- `pre-commit install`
-- to install the configured hook versions locally: `pre-commit install --install-hooks`
+## Setup
 
-4. Run hooks manually:
-- all files: `pre-commit run --all-files`
-- single hook: `pre-commit run <hook-id> --all-files`
-- on staged files (default): `pre-commit run`
+### Prerequisites
 
-5. Update hooks:
-- `pre-commit autoupdate`
-- then: `pre-commit run --all-files` to apply changes
+- Python 3.10+
+- (Optional) NVIDIA GPU with CUDA drivers for faster training
 
-6. CI integration (example step):
-- Run `pre-commit run --all-files` as part of your CI job and fail the build if hooks fail.
+### Installation
 
-Notes:
-- Adjust `.pre-commit-config.yaml` hook list and revs to match the project stack.
-- If you add new hooks, re-run `pre-commit install --install-hooks`.
-- For repositories without source yet, keep the config generic (formatting + safety checks) and update when language-specific tools are known.
+1. Clone the repository:
+```bash
+git clone https://github.com/LuisEd2094/Leaffliction.git
+cd Leaffliction
+```
 
-# How to use Augmentation module
+2. Create a virtual environment:
+```bash
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+```
 
-This module will enrich and balance our dataset. By creating new images with slight alterations from our base repository, we make sure we have a more complex dataset for our training.
+3. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
 
-It has two behaviours:
+4. (Optional) Install pre-commit hooks:
+```bash
+pre-commit install
+```
 
-1- Create 6 new images from a base image
-2- Fill out a root directory with new images until a max is reached at each folder.
+## Usage
 
-If we just want to create 6 new images with the available augmentations we run 
-```python Augmentation.py --path path/to/file```
-This will create 6 new images.
+### Configuration
 
-If we want to fill out a folder with randomly selected augmentations we must run:
+Edit `config.yaml` to customize:
+- `image_size`: Input image size for model (default: 224)
+- `model_path`: Where to save/load trained model
+- `classes_path`: Where to save/load class names
+- `normalize_mean` / `normalize_std`: ImageNet normalization values
 
-```python Augmentation.py --root root/folder --num number_of_images_to_reach```
+### Training
 
-Example:
+**Full pipeline** (augmentation → transformation → training):
+```bash
+python train.py -d Apple/
+```
 
-```python Augmentation.py --root Apple/ --num 3000```
+**Train on pre-processed data** (skip augmentation/transformation):
+```bash
+python train.py --train-only-dir augmented_directory/transformed_directory/Apple/
+```
 
-This will check the root folder Apple, will check each sub folder, like Apple_healty, and select random images and a random number of augmentations to fill out this folder images until it reaches 3000. 
+**Training options**:
+- `--epochs`: Number of training epochs (default: 5)
+- `--batch-size`: Batch size (default: 32)
+- `--lr`: Learning rate (default: 0.001)
+- `--val-split`: Validation split ratio (default: 0.2)
+- `--num-workers`: DataLoader workers (default: 2)
+- `--image-size`: Override config image size
+- `--config`: Path to config YAML (default: config.yaml)
 
+**Output**:
+- `leaf_model_resnet18.pt`: Trained model weights
+- `leaf_model_resnet18.classes.json`: Class names in order
 
+### Prediction
 
+```bash
+python predict.py path/to/image.jpg
+```
+
+**Prediction options**:
+- `--model`: Override model path from config
+- `--classes`: Override classes file from config
+- `--config`: Path to config YAML (default: config.yaml)
+
+**Output**: Displays side-by-side original and model-input images with prediction label and confidence.
+
+### Augmentation (standalone)
+
+**Augment a single image** (creates 6 variants):
+```bash
+python Augmentation.py --path path/to/image.jpg
+```
+
+**Balance a dataset** (fill each subfolder to target count):
+```bash
+python Augmentation.py --root Apple/ --num 3000
+```
+
+### Transformation (standalone)
+
+```bash
+python Transformation.py -src augmented_directory/Apple/Apple_healthy/ -dst transformed_output/
+```
+
+**Options**:
+- `-q, --quiet`: Suppress verbose output (only shows errors)
+
+## Data Pipeline
+
+1. **Original Dataset**: `Apple/Apple_Black_rot/`, `Apple/Apple_healthy/`, etc.
+2. **Augmentation**: `augmented_directory/Apple/Apple_Black_rot/` (6× more images)
+3. **Transformation**: `augmented_directory/transformed_directory/Apple/Apple_Black_rot/` (PlantCV processed)
+4. **Training**: ResNet18 trained on transformed images
+5. **Inference**: Predict on new leaf images
+
+## Expected Results
+
+- **Epoch 1**: ~92% validation accuracy
+- **Epoch 5**: ~96-97% validation accuracy
+- Training on CPU: ~5-10 min per epoch (depending on dataset size)
+- Training on GPU: ~1-2 min per epoch
+
+## Development
+
+### Pre-commit Hooks
+
+Enabled hooks (see `.pre-commit-config.yaml`):
+- `trailing-whitespace`, `end-of-file-fixer`, `check-yaml`
+- `black` (Python formatter)
+- `isort` (import sorting)
+
+Run manually:
+```bash
+pre-commit run --all-files
+```
+
+### Testing
+
+```bash
+pytest tests/
+```
+
+## Troubleshooting
+
+**CUDA not detected**:
+- Install NVIDIA drivers: `sudo ubuntu-drivers autoinstall`
+- Reboot and verify: `nvidia-smi`
+
+**Model not loading**:
+- Ensure `leaf_model_resnet18.pt` and `leaf_model_resnet18.classes.json` exist
+- Check paths in `config.yaml`
+
+**Low accuracy**:
+- Increase epochs: `--epochs 10`
+- Ensure augmentation produced varied images
+- Check class balance in dataset

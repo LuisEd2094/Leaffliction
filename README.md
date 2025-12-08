@@ -57,6 +57,35 @@ pip install -r requirements.txt
 pre-commit install
 ```
 
+## Machine Learning Model
+
+### ResNet18 (Residual Network)
+
+The project uses **ResNet18**, a deep convolutional neural network with 18 layers, pretrained on ImageNet.
+
+**Why ResNet18?**
+- **Transfer Learning**: Pretrained weights capture general visual features (edges, textures, shapes) learned from 1.2M images
+- **Residual Connections**: Skip connections prevent vanishing gradient problem, allowing deeper networks to train effectively
+- **Lightweight**: 18 layers is computationally efficient while maintaining high accuracy
+- **Proven Performance**: State-of-the-art for image classification tasks, especially with limited training data
+
+**Architecture Overview**:
+1. **Backbone (feature extraction)**: ResNet18 convolutional layers extract hierarchical leaf features
+2. **Adaptive pooling**: Global average pooling reduces spatial dimensions
+3. **Classifier (task-specific head)**: Fully connected layer with output neurons = number of disease classes
+4. **Output**: Softmax probabilities for each disease category
+
+**Fine-tuning Strategy**:
+- Load ImageNet-pretrained weights (retains general visual knowledge)
+- Replace final fully connected layer to match number of leaf disease classes (4 for Apple, 4 for Grape)
+- Train end-to-end on augmented/transformed leaf images
+
+**Training Parameters**:
+- **Optimizer**: Adam (adaptive learning rate)
+- **Loss Function**: CrossEntropyLoss (multi-class classification)
+- **Learning Rate**: 0.001 (adjustable via `--lr`)
+- **Batch Size**: 32 (adjustable via `--batch-size`)
+
 ## Usage
 
 ### Configuration

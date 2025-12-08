@@ -355,7 +355,8 @@ def train_model(
         logger,
     )
 
-    out_dir = data_root.parent
+    # Save to current working directory (where script is run from)
+    out_dir = Path.cwd()
     model_out = (
         (out_dir / model_path)
         if not Path(model_path).is_absolute()

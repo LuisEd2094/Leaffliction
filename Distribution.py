@@ -6,9 +6,10 @@ Description:
     of images per category using pie and bar charts.
 """
 
+import argparse
 import os
 import sys
-import argparse
+
 import matplotlib.pyplot as plt
 
 # Supported image formats
@@ -30,8 +31,7 @@ def count_images_in_subdirs(base_dir: str) -> dict:
         if entry.is_dir():
             subdir = entry.path
             image_count = sum(
-                1 for f in os.listdir(subdir)
-                if f.lower().endswith(IMAGE_EXTENSIONS)
+                1 for f in os.listdir(subdir) if f.lower().endswith(IMAGE_EXTENSIONS)
             )
             categories[entry.name] = image_count
 
@@ -89,13 +89,12 @@ def parse_args():
         description="Analyze a leaf dataset and display image distribution charts."
     )
     parser.add_argument(
-        "directory",
-        help="Path to the dataset directory (e.g., ./Apple or ./Dataset)"
+        "directory", help="Path to the dataset directory (e.g., ./Apple or ./Dataset)"
     )
     parser.add_argument(
         "--save",
         action="store_true",
-        help="Save the charts as PNG images in the current directory."
+        help="Save the charts as PNG images in the current directory.",
     )
     return parser.parse_args()
 
@@ -116,7 +115,9 @@ def main():
     display_charts(categories, dataset_name, save=args.save)
 
     if args.save:
-        print(f"\nCharts saved as '{dataset_name}_pie_chart.png' and '{dataset_name}_bar_chart.png'")
+        print(
+            f"\nCharts saved as '{dataset_name}_pie_chart.png' and '{dataset_name}_bar_chart.png'"
+        )
 
 
 if __name__ == "__main__":
